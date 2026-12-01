@@ -28,9 +28,9 @@ body[data-tool=C] .wall.pink{opacity:1}
 .tab{font:900 clamp(24px,3.2vw,38px)/1 Rubik,sans-serif;letter-spacing:-.01em;border:0;background:none;color:var(--ink);cursor:pointer;padding:0;min-height:44px;opacity:.22;transition:opacity .2s}
 .tab[aria-pressed=true]{opacity:1}
 .tab:hover{opacity:.6}
-.tool{--line:min(32.2vw,50vw - 17.8vh);display:grid;grid-template-columns:264px minmax(0,1fr);gap:0 clamp(32px,6vw,96px);align-items:start;padding-left:calc(var(--line) + 16px);padding-bottom:clamp(48px,8vw,120px)}
-.tool .stage{grid-column:2;grid-row:1}
-.tool .sheet{grid-column:1;grid-row:1;margin-top:max(0px,calc(min(100vh - 44vw,56vh) - 150px))}
+.tool{--line:min(32.2vw,50vw - 17.8vh);display:grid;grid-template-columns:minmax(0,760px);gap:28px 0;align-items:start;justify-content:center;padding-bottom:clamp(48px,8vw,120px)}
+.tool .stage{grid-column:1;grid-row:1}
+.tool .sheet{grid-column:1;grid-row:2;justify-self:center}
 .tool[hidden],.archive[hidden]{display:none}
 .stage{display:flex;flex-direction:column;align-items:center}
 .frame{position:relative;display:flex;justify-content:center;width:100%;padding:clamp(8px,2vw,24px) 0 0}
@@ -88,7 +88,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .lbi img{max-width:100%;max-height:64vh;justify-self:center;object-fit:contain}
 .lbm{font-size:12px;color:var(--mut);text-align:center;margin:0}
 .lbi .acts{margin-top:0}
-@media(max-width:820px){.tool{grid-template-columns:minmax(0,1fr);padding-left:max(18px,calc(var(--line) + 14px))}.tool .stage{grid-column:1;grid-row:1;margin-left:calc(-1 * max(0px,var(--line) - 4px))}.tool .sheet{grid-column:1;grid-row:2;margin-top:28px;width:min(264px,100%)}.frame canvas,.frame img{max-height:58vh}}
+@media(max-width:820px){.tool{grid-template-columns:minmax(0,1fr);padding-left:max(18px,5vw)}.tool .sheet{width:min(264px,100%)}.frame canvas,.frame img{max-height:58vh}}
 @media(prefers-reduced-motion:reduce){.L,.ph img,.tab{transition:none}}
 </style>
 </head>
@@ -127,6 +127,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <p class="msg" id="msgC"></p>
 </section>
 <aside class="sheet">
+<div class="pre" id="cpresets"></div>
 <div id="csliders"></div>
 <div class="opt"><button class="L" id="cgrid" type="button">white grid</button><label class="grow" for="creso">size</label><select id="creso" title="size"><option value="1000">1000</option><option value="1600">1600</option><option value="2400">2400</option><option value="3200">3200</option></select></div>
 </aside>
@@ -335,6 +336,9 @@ function scanify(c,opt){
 const C={cols:13,rows:24,over:300,focus:0,gap:4,jit:28,zoom:8,exp:10,res:1600,seed:3,black:0};
 const cdefs=[['cols','X','columns',2,40,1,v=>v],['rows','Y','rows',2,60,1,v=>v],['over','O','overlap',100,600,5,v=>(v/100).toFixed(1)],['jit','J','jitter',0,100,1,v=>v],['gap','G','gap',0,30,1,v=>v]];
 $('csliders').innerHTML=slHTML(cdefs,'c_');
+const cpresets=[{cols:13,rows:24,over:300,focus:0,gap:4,jit:28,zoom:8,exp:10},{cols:26,rows:44,over:460,focus:0,gap:3,jit:50,zoom:14,exp:16},{cols:8,rows:12,over:150,focus:0,gap:7,jit:10,zoom:4,exp:6},{cols:16,rows:10,over:560,focus:70,gap:5,jit:70,zoom:20,exp:20}];
+$('cpresets').innerHTML=cpresets.map((p,i)=>`<button class="L" type="button" data-p="${i}" aria-pressed="${i==0}" aria-label="Preset ${i+1}">${i+1}</button>`).join('');
+$('cpresets').addEventListener('click',e=>{const b=e.target.closest('.L');if(!b)return;Object.assign(C,cpresets[+b.dataset.p]);csync();for(const t of document.querySelectorAll('#cpresets .L'))t.setAttribute('aria-pressed',String(t===b));chop()});
 const csync=()=>{for(const [k,,,,,,f] of cdefs){$('c_'+k).value=C[k];$('c_o_'+k).textContent=f(+C[k])}$('creso').value=C.res;$('cgrid').textContent=C.black?'black grid':'white grid'};
 csync();
 let cimgs=[],cname='sample',cFin=null,cURL=null,cArchived=false,ctimer=0;
@@ -362,7 +366,7 @@ function chop(){
 }
 const toCanvas=im=>{const k=Math.min(1,2400/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height)),c=document.createElement('canvas');c.width=Math.round((im.naturalWidth||im.width)*k);c.height=Math.round((im.naturalHeight||im.height)*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c};
 const loadImg=f=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(f)});
-for(const [k,,,,,,f] of cdefs)$('c_'+k).addEventListener('input',e=>{C[k]=+e.target.value;$('c_o_'+k).textContent=f(C[k]);clearTimeout(ctimer);ctimer=setTimeout(chop,60)});
+for(const [k,,,,,,f] of cdefs)$('c_'+k).addEventListener('input',e=>{C[k]=+e.target.value;for(const t of document.querySelectorAll('#cpresets .L'))t.setAttribute('aria-pressed','false');$('c_o_'+k).textContent=f(C[k]);clearTimeout(ctimer);ctimer=setTimeout(chop,60)});
 $('creso').addEventListener('change',e=>{C.res=+e.target.value;chop()});
 $('cgrid').addEventListener('click',()=>{C.black=C.black?0:1;csync();chop()});
 $('cfile').addEventListener('change',async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));if(!fs.length)return;$('msgC').textContent='loading…';
