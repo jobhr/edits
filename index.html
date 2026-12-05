@@ -262,15 +262,25 @@ function edgeColour(img){const n=64,c=document.createElement('canvas');c.width=n
   for(let y=0;y<n;y++)for(let q=0;q<n;q++){if(q>2&&q<n-3&&y>2&&y<n-3)continue;const i=(y*n+q)*4;R.push(d[i]);G.push(d[i+1]);B.push(d[i+2])}
   const med=a=>a.sort((u,v)=>u-v)[a.length>>1],r=med(R),g=med(G),b=med(B),l=(.299*r+.587*g+.114*b)/255,s=(Math.max(r,g,b)-Math.min(r,g,b))/255;
   return l>.62&&s<.2?'#f2f1ed':`rgb(${r},${g},${b})`}
+/* frame: a photo that already has its own border (a black slide edge, a white print margin) is cut free of it,
+   then that border colour goes round it again, equally wide on every side. Without one: white for light edges, else the edge colour */
+function frameInfo(img){
+  const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,k=Math.min(1,400/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*k)),h=Math.max(8,Math.round(H0*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const line=(s,j)=>{const o=[],n=s<2?w:h,e=Math.round(n*.07);for(let q=e;q<n-e;q++){const X=s<2?q:s===2?j:w-1-j,Y=s<2?(s===0?j:h-1-j):q,i=(Y*w+X)*4;o.push([d[i],d[i+1],d[i+2]])}return o};
+  const med=a=>[0,1,2].map(ch=>a.map(p=>p[ch]).sort((u,v)=>u-v)[a.length>>1]),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const refs=[0,1,2,3].map(s=>med(line(s,0))),th=[0,1,2,3].map(s=>{const lim=Math.round((s<2?h:w)*.08),r=refs[s];let j=0;
+    while(j<lim){const L=line(s,j);if(L.filter(p=>dist(p,r)<45).length/L.length<.88)break;j++}return j>=lim?0:j});
+  const sides=[0,1,2,3].filter(s=>th[s]>0),ref=sides.length?med(sides.map(s=>refs[s])):null;
+  if(sides.length>=3&&sides.every(s=>dist(refs[s],ref)<50)){const cut=s=>th[s]?Math.ceil((th[s]+Math.max(1,(s<2?h:w)*.006))/k):0;
+    return{t:cut(0),b:cut(1),l:cut(2),r:cut(3),col:`rgb(${ref[0]},${ref[1]},${ref[2]})`}}
+  return{t:0,b:0,l:0,r:0,col:edgeColour(img)};
+}
 function setSource(img){
   const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height;
   const c=document.createElement('canvas'),x=c.getContext('2d');x.imageSmoothingQuality='high';
-  if(P.edge){const L=P.res,m=Math.round(L*P.frame/100),k=(L-2*m)/Math.max(W0,H0),dw=Math.round(W0*k),dh=Math.round(H0*k);
-    c.width=dw+2*m;c.height=dh+2*m;x.fillStyle=edgeColour(img);x.fillRect(0,0,c.width,c.height);x.drawImage(img,m,m,dw,dh);
-    /* no added frame: the photo's own outer strip is carried outwards, so a black slide edge stays black and runs on */
-    if(m>0){const sx=Math.max(1,Math.round(W0*.004)),sy=Math.max(1,Math.round(H0*.004)),R=m+dw,B=m+dh;
-      x.drawImage(img,0,0,W0,sy,m,0,dw,m);x.drawImage(img,0,H0-sy,W0,sy,m,B,dw,m);x.drawImage(img,0,0,sx,H0,0,m,m,dh);x.drawImage(img,W0-sx,0,sx,H0,R,m,m,dh);
-      x.drawImage(img,0,0,sx,sy,0,0,m,m);x.drawImage(img,W0-sx,0,sx,sy,R,0,m,m);x.drawImage(img,0,H0-sy,sx,sy,0,B,m,m);x.drawImage(img,W0-sx,H0-sy,sx,sy,R,B,m,m)}}
+  if(P.edge){const L=P.res,m=Math.round(L*P.frame/100),f=m?frameInfo(img):{t:0,b:0,l:0,r:0,col:'#f2f1ed'},sw=W0-f.l-f.r,sh=H0-f.t-f.b,k=(L-2*m)/Math.max(sw,sh),dw=Math.round(sw*k),dh=Math.round(sh*k);
+    c.width=dw+2*m;c.height=dh+2*m;x.fillStyle=f.col;x.fillRect(0,0,c.width,c.height);x.drawImage(img,f.l,f.t,sw,sh,m,m,dw,dh)}
   else{const sc=Math.min(1,P.res/Math.max(W0,H0)),W=Math.max(1,Math.round(W0*sc)),H=Math.max(1,Math.round(H0*sc));c.width=W;c.height=H;x.drawImage(img,0,0,W,H)}
   c._img=img;src=c;
 }
