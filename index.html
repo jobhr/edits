@@ -266,7 +266,11 @@ function setSource(img){
   const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height;
   const c=document.createElement('canvas'),x=c.getContext('2d');x.imageSmoothingQuality='high';
   if(P.edge){const L=P.res,m=Math.round(L*P.frame/100),k=(L-2*m)/Math.max(W0,H0),dw=Math.round(W0*k),dh=Math.round(H0*k);
-    c.width=dw+2*m;c.height=dh+2*m;x.fillStyle=edgeColour(img);x.fillRect(0,0,c.width,c.height);x.drawImage(img,m,m,dw,dh)}
+    c.width=dw+2*m;c.height=dh+2*m;x.fillStyle=edgeColour(img);x.fillRect(0,0,c.width,c.height);x.drawImage(img,m,m,dw,dh);
+    /* no added frame: the photo's own outer strip is carried outwards, so a black slide edge stays black and runs on */
+    if(m>0){const sx=Math.max(1,Math.round(W0*.004)),sy=Math.max(1,Math.round(H0*.004)),R=m+dw,B=m+dh;
+      x.drawImage(img,0,0,W0,sy,m,0,dw,m);x.drawImage(img,0,H0-sy,W0,sy,m,B,dw,m);x.drawImage(img,0,0,sx,H0,0,m,m,dh);x.drawImage(img,W0-sx,0,sx,H0,R,m,m,dh);
+      x.drawImage(img,0,0,sx,sy,0,0,m,m);x.drawImage(img,W0-sx,0,sx,sy,R,0,m,m);x.drawImage(img,0,H0-sy,sx,sy,0,B,m,m);x.drawImage(img,W0-sx,H0-sy,sx,sy,R,B,m,m)}}
   else{const sc=Math.min(1,P.res/Math.max(W0,H0)),W=Math.max(1,Math.round(W0*sc)),H=Math.max(1,Math.round(H0*sc));c.width=W;c.height=H;x.drawImage(img,0,0,W,H)}
   c._img=img;src=c;
 }
