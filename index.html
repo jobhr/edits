@@ -118,15 +118,20 @@ body[data-tool=Z] .wall.zine{opacity:1}
 .zsw label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .zsw [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .zsw button:focus-visible,.zsw label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.wall.bubble{background:#e9e9e7 url(bubblebg.jpg) center/cover no-repeat;opacity:0}
+body[data-tool=D] .wall.bubble{opacity:1}
+/* tool names in one row that wraps on its own; archive sits apart as a, under the row on the right, so new tabs never move it */
+.tabs{flex-direction:column;align-items:stretch;gap:0}.tabs div{flex-wrap:wrap}
+#tabA{align-self:flex-end;margin-top:clamp(6px,1.2vw,14px)}
 @media(max-width:820px){.tool{grid-template-columns:minmax(0,1fr);padding-left:max(18px,5vw)}.tool .sheet{width:min(264px,100%)}.frame canvas,.frame img{max-height:58vh}}
 @media(prefers-reduced-motion:reduce){.L,.ph img,.tab{transition:none}}
 </style>
 </head>
 <body data-tool="B">
-<div class="wall" aria-hidden="true"></div><div class="wall pink" aria-hidden="true"></div><div class="wall zine" aria-hidden="true"></div>
+<div class="wall" aria-hidden="true"></div><div class="wall pink" aria-hidden="true"></div><div class="wall zine" aria-hidden="true"></div><div class="wall bubble" aria-hidden="true"></div>
 
 <header class="band top">
-<nav class="tabs"><div><button class="tab" id="tabB" type="button" aria-pressed="true" title="brush" aria-label="Brush">brush</button><button class="tab" id="tabC" type="button" aria-pressed="false" title="chop" aria-label="Chop">chop</button><button class="tab" id="tabZ" type="button" aria-pressed="false" title="zine" aria-label="Zine">zine</button></div><button class="tab" id="tabA" type="button" aria-pressed="false" title="archive" aria-label="Archive">archive</button></nav>
+<nav class="tabs"><div><button class="tab" id="tabB" type="button" aria-pressed="true" title="brush" aria-label="Brush">brush</button><button class="tab" id="tabC" type="button" aria-pressed="false" title="chop" aria-label="Chop">chop</button><button class="tab" id="tabZ" type="button" aria-pressed="false" title="zine" aria-label="Zine">zine</button><button class="tab" id="tabD" type="button" aria-pressed="false" title="bubble" aria-label="Bubble">bubble</button></div><button class="tab" id="tabA" type="button" aria-pressed="false" title="archive" aria-label="Archive">a</button></nav>
 </header>
 
 <main class="band tool" id="toolB">
@@ -186,6 +191,23 @@ body[data-tool=Z] .wall.zine{opacity:1}
 <div class="opt zgap"><label class="grow" for="zcount">pages</label><select id="zcount" title="pages"><option value="m8">8 · one cut</option><option value="8">8 · staple</option><option value="12">12</option><option value="16">16</option><option value="20">20</option><option value="24">24</option><option value="32">32</option></select></div>
 <div class="opt"><button class="L" id="znum" type="button" aria-pressed="false">numbers</button><label class="grow" for="zpaper">paper</label><select id="zpaper" title="paper"><option value="a3">A3</option><option value="a4">A4</option><option value="a5">A5</option><option value="b5">B5</option><option value="letter">letter</option><option value="tabloid">tabloid</option></select></div>
 <p class="zhint" id="zhint"></p>
+</aside>
+</main>
+
+<main class="band tool" id="toolD" hidden>
+<section class="stage">
+<div class="frame done" id="dframe"><img id="dres" alt="Bubble image"></div>
+<div class="acts">
+<label class="L" for="dfile" title="upload" aria-label="Upload photo">upload</label><input class="vh" type="file" id="dfile" accept="image/*">
+<button class="L" id="arcD" type="button" title="archive" aria-label="Add to archive">archive</button>
+<button class="L" id="dsave" type="button" title="save" aria-label="Save PNG">save</button>
+</div>
+<p class="msg" id="msgD"></p>
+</section>
+<aside class="sheet">
+<div class="pre" id="dpresets"></div>
+<div id="dsliders"></div>
+<div class="opt"><button class="L" id="dgap" type="button">dark gaps</button><label class="grow" for="dreso">size</label><select id="dreso" title="size"><option value="1000">1000</option><option value="1600">1600</option><option value="2400">2400</option><option value="3200">3200</option></select></div>
 </aside>
 </main>
 
@@ -450,7 +472,7 @@ $('cfile').addEventListener('change',async e=>{const fs=[...e.target.files].sort
   try{const ims=await Promise.all(fs.map(loadImg));cimgs=ims.map(toCanvas);cname=fs[0].name+(fs.length>1?' +'+(fs.length-1):'');uMark('C');$('msgC').textContent=cname;chop()}catch(err){$('msgC').textContent='can’t open that file'}});
 
 /* ---------- zine ---------- */
-const tname=t=>t==='C'?'chop':t==='Z'?'zine':'brush';
+const tname=t=>t==='C'?'chop':t==='Z'?'zine':t==='D'?'bubble':'brush';
 const zfonts=[['Rubik','Rubik',400,'normal'],['Rubik black','Rubik',900,'normal'],['Courier Prime','Courier Prime',400,'normal'],['Special Elite','Special Elite',400,'normal'],['Archivo Black','Archivo Black',400,'normal'],['Anton','Anton',400,'normal'],['Oswald','Oswald',500,'normal'],['Bebas Neue','Bebas Neue',400,'normal'],['Playfair italic','Playfair Display',400,'italic'],['Instrument Serif','Instrument Serif',400,'normal'],['EB Garamond','EB Garamond',400,'normal'],['IBM Plex Mono','IBM Plex Mono',400,'normal'],['Space Mono','Space Mono',400,'normal'],['Silkscreen','Silkscreen',400,'normal']];
 const zfam=(i,px)=>{const f=zfonts[i]||zfonts[0];return `${f[3]} ${f[2]} ${px}px "${f[1]}", Rubik, sans-serif`};
 const zfl=[];
@@ -694,6 +716,60 @@ Object.assign(zback,{text:'2026',font:0,size:3.5,marg:10,align:'centre'});
 zsync();
 uInit('Z',zsnap,zrest);
 
+/* ---------- bubble ---------- */
+const D={cells:90,size:100,melt:30,light:55,sat:70,res:1600,seed:5,white:0};
+const ddefs=[['cells','N','bubbles',12,200,1,v=>v],['size','S','size',60,130,1,v=>v],['melt','M','melt',0,100,1,v=>v],['light','L','light',0,100,1,v=>v],['sat','V','colour',0,160,1,v=>v]];
+const dpresets=[{cells:90,size:100,melt:30,light:55,sat:70,white:0},{cells:44,size:104,melt:10,light:80,sat:115,white:0},{cells:150,size:100,melt:50,light:45,sat:85,white:0},{cells:70,size:96,melt:0,light:90,sat:0,white:1}];
+let dsrc=null,dname='sample',dFin=null,dURL=null,dArchived=false,dtimer=0,dspr=null,dsprL=-1;
+$('dsliders').innerHTML=slHTML(ddefs,'d_');
+$('dpresets').innerHTML=dpresets.map((p,i)=>`<button class="L" type="button" data-p="${i}" aria-pressed="${i==0}" aria-label="Preset ${i+1}">${i+1}</button>`).join('');
+const dsync=()=>{for(const [k,,,,,,f] of ddefs){$('d_'+k).value=D[k];$('d_o_'+k).textContent=f(+D[k])}$('dreso').value=D.res;$('dgap').textContent=D.white?'white gaps':'dark gaps'};
+dsync();
+/* shrink in halves so every bead takes the true average of its patch */
+function dshrink(im,w,h){let c=im,cw=im.width,ch=im.height;
+  while(cw/2>w&&ch/2>h){const n=document.createElement('canvas');n.width=Math.round(cw/2);n.height=Math.round(ch/2);const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,n.width,n.height);c=n;cw=n.width;ch=n.height}
+  const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);return o}
+/* one shading sprite: light from the upper left, dark rim, small sharp highlight */
+function dsprites(){if(dspr&&dsprL===D.light)return dspr;const n=256,k=D.light/100,mk=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c};
+  const s=mk(),x=s.getContext('2d');x.beginPath();x.arc(n/2,n/2,n/2,0,7);x.clip();
+  let g=x.createRadialGradient(n*.36,n*.32,0,n*.5,n*.5,n*.5);g.addColorStop(0,`rgba(255,255,255,${.34*k})`);g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(.72,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${.18+.3*k})`);x.fillStyle=g;x.fillRect(0,0,n,n);
+  g=x.createRadialGradient(n*.36,n*.31,0,n*.36,n*.31,n*.16);g.addColorStop(0,`rgba(255,255,255,${.3*k})`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+  const sh=mk(),y=sh.getContext('2d');g=y.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(.6,'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');y.fillStyle=g;y.fillRect(0,0,n,n);
+  dsprL=D.light;return dspr={s,sh}}
+function bead(){
+  if(!dsrc)return;const im=dsrc,L=D.res,nx=D.cells,land=im.width>=im.height,cs=(land?L:L*im.width/im.height)/nx,ny=Math.max(1,Math.round(im.height/im.width*nx));
+  const W=Math.round(nx*cs),H=Math.round(ny*cs),sm=dshrink(im,nx,ny),px=sm.getContext('2d').getImageData(0,0,nx,ny).data,sp=dsprites(),r=rng(D.seed),sat=D.sat/100,sz=D.size/100;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  if(D.white){x.fillStyle='#f4f3ef';x.fillRect(0,0,W,H)}else{x.imageSmoothingEnabled=false;x.drawImage(sm,0,0,W,H);x.imageSmoothingEnabled=true;x.fillStyle='rgba(8,8,6,.5)';x.fillRect(0,0,W,H);
+    x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=Math.max(1,cs*.07);x.beginPath();for(let i=0;i<=nx;i++){x.moveTo(i*cs,0);x.lineTo(i*cs,H)}for(let i=0;i<=ny;i++){x.moveTo(0,i*cs);x.lineTo(W,i*cs)}x.stroke()}
+  const col=(X,Y)=>{const i=(Y*nx+X)*4,R=px[i],G=px[i+1],B=px[i+2],l=.299*R+.587*G+.114*B;return[cl(l+(R-l)*sat,0,255),cl(l+(G-l)*sat,0,255),cl(l+(B-l)*sat,0,255),l/255]};
+  const ord=new Uint32Array(nx*ny);for(let i=0;i<ord.length;i++)ord[i]=i;for(let i=ord.length-1;i>0;i--){const j=(r()*(i+1))|0,t=ord[i];ord[i]=ord[j];ord[j]=t}
+  for(const o of ord){const X=o%nx,Y=(o/nx)|0;
+    const [R,G,B,l]=col(X,Y),rad=cs*(.4+.16*l)*sz*(1+(r()-.5)*.25),cx=(X+.5)*cs+(r()-.5)*cs*.14,cy=(Y+.5)*cs+(r()-.5)*cs*.14;
+    let hh=0;if(Y<ny-1&&r()<D.melt/100){const q=col(X,Y+1);if(Math.hypot(q[0]-R,q[1]-G,q[2]-B)<40)hh=cs*(.25+.45*r())}
+    const rx=rad,ry=rad+hh/2,my=cy+hh/2;
+    x.drawImage(sp.sh,cx-rx*1.2+cs*.07,my-ry*1.2+cs*.09,rx*2.4,ry*2.4);
+    x.fillStyle=`rgb(${R|0},${G|0},${B|0})`;x.beginPath();x.ellipse(cx,my,rx,ry,0,0,7);x.fill();
+    x.drawImage(sp.s,cx-rx,my-ry,rx*2,ry*2)}
+  dFin=c;dArchived=false;$('arcD').disabled=false;
+  c.toBlob(bl=>{if(!bl)return;if(dURL)URL.revokeObjectURL(dURL);dURL=URL.createObjectURL(bl);$('dres').src=dURL;window.__dblob=bl;document.body.dataset.ddone=(+document.body.dataset.ddone||0)+1},'image/png');
+}
+/* a photo's own border (slide edge, print margin) is cut off first, so the beads run to every edge alike */
+const dprep=im=>{const c0=toCanvas(im),f=frameInfo(c0);if(!(f.t||f.b||f.l||f.r))return c0;const c=document.createElement('canvas');c.width=c0.width-f.l-f.r;c.height=c0.height-f.t-f.b;c.getContext('2d').drawImage(c0,-f.l,-f.t);return c};
+const dlater=()=>{clearTimeout(dtimer);dtimer=setTimeout(bead,60)};
+const doff=()=>{for(const t of document.querySelectorAll('#dpresets .L'))t.setAttribute('aria-pressed','false')};
+for(const [k,,,,,,f] of ddefs)$('d_'+k).addEventListener('input',e=>{uMark('D');D[k]=+e.target.value;$('d_o_'+k).textContent=f(D[k]);doff();dlater()});
+$('dpresets').addEventListener('click',e=>{const b=e.target.closest('.L');if(!b)return;uMark('D');Object.assign(D,dpresets[+b.dataset.p]);dsync();for(const t of document.querySelectorAll('#dpresets .L'))t.setAttribute('aria-pressed',String(t===b));bead()});
+$('dreso').addEventListener('change',e=>{uMark('D');D.res=+e.target.value;bead()});
+$('dgap').addEventListener('click',()=>{uMark('D');D.white=D.white?0:1;doff();dsync();bead()});
+$('dfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('msgD').textContent='loading…';
+  try{dsrc=dprep(await loadImg(f));dname=f.name;$('msgD').textContent='';uMark('D');bead()}catch(err){$('msgD').textContent='can’t open that file'}});
+$('dsave').addEventListener('click',()=>saveBlob(window.__dblob,'bubble.png',$('msgD')));
+const dTitle=()=>dname;
+function dUse(p){for(const k of Object.keys(D))if(typeof p[k]==='number')D[k]=p[k];doff();dsync();bead()}
+uInit('D',()=>({D:{...D},src:dsrc,name:dname}),s=>{Object.assign(D,s.D);if(s.src){dsrc=s.src;dname=s.name}doff();dsync();bead()});
+{const im=new Image();im.onload=()=>{if(dname==='sample'){dsrc=dprep(im);UN.D.base=UN.D.snap();if(document.body.dataset.tool==='D')bead()}};im.src='bubble.jpg'}
+
 /* ---------- archive ---------- */
 let db=null,assets=null,canWrite=true,useMem=true,items=[],mem=[],cur=null;
 const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,no)=>{const r=indexedDB.open('brush-and-chop',1);r.onupgradeneeded=()=>r.result.createObjectStore('archive',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
@@ -718,17 +794,17 @@ function renderArchive(){
 }
 function thumbOf(c){const k=Math.min(1,720/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,t.width,t.height);return t}
 async function archive(tool){
-  const raw=tool==='C'?cFin:tool==='Z'?zSheet():lastFin,fin=raw&&scanify(raw,{seed:tool==='C'?C.seed:P.seed}),done=tool==='C'?cArchived:tool==='Z'?zArchived:archived,b=$('arc'+tool),m=$('msg'+tool);
+  const raw=tool==='C'?cFin:tool==='Z'?zSheet():tool==='D'?dFin:lastFin,fin=raw&&scanify(raw,{seed:tool==='C'?C.seed:P.seed}),done=tool==='C'?cArchived:tool==='Z'?zArchived:tool==='D'?dArchived:archived,b=$('arc'+tool),m=$('msg'+tool);
   if(!raw||done)return;b.disabled=true;m.textContent='pinning…';
   try{
     const full=await toBlob(fin,'image/png');let tb=await toBlob(thumbOf(fin),'image/webp',.86);
     if(tb.type!=='image/webp')tb=await toBlob(thumbOf(fin),'image/png');
     const n=allA().reduce((a,it)=>Math.max(a,+it.n||0),0)+1;
-    let params;if(tool==='C'){params={...C}}else if(tool==='Z'){params=zParams()}else{params={...P}}
-    const meta={n,tool,created:new Date().toISOString(),name:tool==='C'?cname:tool==='Z'?zTitle():srcName,params,w:fin.width,h:fin.height};
+    let params;if(tool==='C'){params={...C}}else if(tool==='Z'){params=zParams()}else if(tool==='D'){params={...D}}else{params={...P}}
+    const meta={n,tool,created:new Date().toISOString(),name:tool==='C'?cname:tool==='Z'?zTitle():tool==='D'?dTitle():srcName,params,w:fin.width,h:fin.height};
     if(useMem){const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),row={...meta,id,blob:full,tblob:tb};if(idbOK)await idb.put(row).catch(()=>{});mem.unshift({...row,fullUrl:URL.createObjectURL(full),thumbUrl:URL.createObjectURL(tb)});renderArchive()}
     else{const a=await assets.upload(full,{type:'image/png'});const t=await assets.upload(tb,{type:tb.type});await db.collection('archive').doc().set({...meta,full:a.id,thumb:t.id})}
-    if(tool==='C')cArchived=true;else if(tool==='Z')zArchived=true;else archived=true;m.textContent='pinned '+pad3(n);
+    if(tool==='C')cArchived=true;else if(tool==='Z')zArchived=true;else if(tool==='D')dArchived=true;else archived=true;m.textContent='pinned '+pad3(n);
   }catch(err){b.disabled=false;m.textContent=err&&err.code==='quota_or_state'?'archive full':'didn’t work, try again'}
 }
 function openItem(i){
@@ -737,14 +813,15 @@ function openItem(i){
   $('lbmeta').textContent=[pad3(cur.n),tname(cur.tool),fmt(cur.created),String(cur.name||''),(cur.w||'?')+'×'+(cur.h||'?')].join(' · ');
   $('lb').showModal();
 }
-function setTool(t){tool=t;const c=t==='C';document.body.dataset.tool=t;$('toolB').hidden=t!=='B';$('toolC').hidden=!c;$('toolZ').hidden=t!=='Z';$('toolA').hidden=t!=='A';
-  for(const [k,id] of [['B','tabB'],['C','tabC'],['Z','tabZ'],['A','tabA']])$(id).setAttribute('aria-pressed',String(k===t));
-  if(c&&!cFin){if(!cimgs.length)cimgs=[toCanvas(chopS.naturalWidth?chopS:src._img)];chop()}if(t==='Z')zShow()}
+function setTool(t){tool=t;const c=t==='C';document.body.dataset.tool=t;$('toolB').hidden=t!=='B';$('toolC').hidden=!c;$('toolZ').hidden=t!=='Z';$('toolD').hidden=t!=='D';$('toolA').hidden=t!=='A';
+  for(const [k,id] of [['B','tabB'],['C','tabC'],['Z','tabZ'],['D','tabD'],['A','tabA']])$(id).setAttribute('aria-pressed',String(k===t));
+  if(c&&!cFin){if(!cimgs.length)cimgs=[toCanvas(chopS.naturalWidth?chopS:src._img)];chop()}if(t==='Z')zShow();if(t==='D'&&!dFin)bead()}
 $('tabB').addEventListener('click',()=>{setTool('B');history.replaceState(null,'','#brush')});
 $('tabC').addEventListener('click',()=>{setTool('C');history.replaceState(null,'','#chop')});
 $('tabZ').addEventListener('click',()=>{setTool('Z');history.replaceState(null,'','#zine')});
+$('tabD').addEventListener('click',()=>{setTool('D');history.replaceState(null,'','#bubble')});
 $('tabA').addEventListener('click',()=>{setTool('A');history.replaceState(null,'','#archive')});
-const fromHash=()=>location.hash==='#chop'?'C':location.hash==='#zine'?'Z':location.hash==='#archive'?'A':'B';
+const fromHash=()=>location.hash==='#chop'?'C':location.hash==='#zine'?'Z':location.hash==='#bubble'?'D':location.hash==='#archive'?'A':'B';
 addEventListener('hashchange',()=>setTool(fromHash()));
 $('arch').addEventListener('click',e=>{const b=e.target.closest('.it');if(b)openItem(+b.dataset.i)});
 $('lbclose').addEventListener('click',()=>$('lb').close());
@@ -752,6 +829,7 @@ $('lb').addEventListener('click',e=>{if(e.target===$('lb'))$('lb').close()});
 $('lbuse').addEventListener('click',()=>{if(!cur)return;const p=cur.params||{};$('lb').close();
   if(cur.tool==='C'){for(const k of Object.keys(C))if(typeof p[k]==='number'||typeof p[k]==='boolean')C[k]=p[k];csync();setTool('C');chop()}
   else if(cur.tool==='Z'){zUse(p);setTool('Z')}
+  else if(cur.tool==='D'){dUse(p);setTool('D')}
   else{for(const k of Object.keys(P))if(typeof p[k]==='number')P[k]=p[k];syncUI();for(const t of document.querySelectorAll('#presets .L'))t.setAttribute('aria-pressed','false');setTool('B');setSource(src._img);paint()}
   scrollTo({top:0,behavior:'smooth'})});
 $('lbsave').addEventListener('click',async()=>{if(!cur)return;const nm=tname(cur.tool)+'-'+pad3(cur.n)+'.png';if(!dl&&useMem&&!window.claude?.use){anchorSave(cur.blob,nm);$('lbmsg').textContent='saved';return}if(!dl){$('lbmsg').textContent='long-press the image to keep it';return}
@@ -762,12 +840,13 @@ $('lbdel').addEventListener('click',async e=>{const b=e.currentTarget;if(!cur)re
 $('arcB').addEventListener('click',()=>archive('B'));
 $('arcC').addEventListener('click',()=>archive('C'));
 $('arcZ').addEventListener('click',()=>archive('Z'));
+$('arcD').addEventListener('click',()=>archive('D'));
 renderArchive();
 const memNote=()=>{$('anote').textContent='kept until you close this page'};
 if(!window.claude?.use)loadLocal();
 else Promise.all([claude.use('db').catch(()=>null),claude.use('assets').catch(()=>null)]).then(([d,a])=>{
   if(!d){loadLocal();return}
-  db=d;assets=a;useMem=false;canWrite=!!a;if(!a){$('arcB').hidden=true;$('arcC').hidden=true;$('arcZ').hidden=true}renderArchive();
+  db=d;assets=a;useMem=false;canWrite=!!a;if(!a){$('arcB').hidden=true;$('arcC').hidden=true;$('arcZ').hidden=true;$('arcD').hidden=true}renderArchive();
   $('anote').textContent='…';const to=setTimeout(()=>{$('anote').textContent='offline'},10000);
   db.collection('archive').orderBy('n','desc').onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(to);$('anote').textContent=''}items=sn.docs.map(x=>({...x.data(),id:x.id}));renderArchive()},
     er=>{clearTimeout(to);$('anote').textContent='offline'});
