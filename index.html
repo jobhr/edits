@@ -514,6 +514,7 @@ function zdraw(){
     for(const [i,ox] of [[L,0],[R,w]]){if(i<0)continue;zgeo[i]=zpage(x,pg[i],i,ox,0,w,chh,false);zhits.push({i,x:ox,y:0,w,h:chh,rot:0})}
     if(L>=0&&R>=0){const g=x.createLinearGradient(w*.94,0,w*1.06,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.16)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(w*.94,0,w*.12,chh)}
     const h=zhits.find(h=>h.i===Z.cur);if(h){x.fillStyle='#0b0b0b';x.fillRect(h.x+h.w*.3,chh+pad-4,h.w*.4,2)}
+    const o=zdrag&&zdrag.over>=0&&zhits.find(h=>h.i===zdrag.over);if(o){x.save();x.strokeStyle='#0b0b0b';x.lineWidth=2;x.setLineDash([7,5]);x.strokeRect(o.x+4,o.y+4,o.w-8,o.h-8);x.restore()}
   }else{const S=zsides(),si=Math.max(0,S.findIndex(s=>s.cells.some(c=>c[0]===Z.cur)));zhits=zside(x,S[si],0,0,cw,chh,false,Z.cur);
     if(S.length>1){x.fillStyle='#0b0b0b';x.font='500 12px Rubik, sans-serif';x.textAlign='center';x.textBaseline='bottom';x.fillText('sheet '+(Math.floor(si/2)+1)+' · '+(si%2?'back':'front'),cw/2,chh+pad)}}
 }
@@ -593,7 +594,7 @@ function uStep(t,back){const h=UN[t];if(!h)return false;if(h.tm)uCommit(t);const
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;if(/TEXTAREA/.test(e.target.tagName)||(e.target.tagName==='INPUT'&&/text|search|email|url/.test(e.target.type)))return;
   const t=document.body.dataset.tool;if(!UN[t])return;e.preventDefault();uStep(t,k==='z'&&!e.shiftKey)});
 const zsnap=()=>({Z:{...Z},c:{...zcover},b:{...zback},i:zinner.map(p=>({...p}))});
-const zrest=s=>{Object.assign(Z,s.Z);zcover={...s.c};zback={...s.b};zinner=s.i.map(p=>({...p}));zarm();zsync();zq()};
+const zrest=s=>{const cur=Z.cur;Object.assign(Z,s.Z);Z.cur=cur;zcover={...s.c};zback={...s.b};zinner=s.i.map(p=>({...p}));zarm();zsync();zq()};
 /* zine ui */
 $('zpresets').innerHTML=zpre.map((_,i)=>`<button class="L" type="button" data-p="${i}" aria-pressed="false" aria-label="Preset ${i+1}">${i+1}</button>`).join('');
 $('zsliders').innerHTML=slHTML(zdefs,'z_');
@@ -633,17 +634,22 @@ $('zfile').addEventListener('change',e=>{zadd(e.target.files,Z.cur);e.target.val
   const hit=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;return zhits.find(h=>px>=h.x&&px<h.x+h.w&&py>=h.y&&py<h.y+h.h)};
   const inR=(q,a,b)=>q&&a>=q.x&&a<=q.x+q.w&&b>=q.y&&b<=q.y+q.h;
   const what=(e,h)=>{const g=zgeo[h.i],p=zpages()[h.i];if(!g)return null;const r=cv.getBoundingClientRect();let a=e.clientX-r.left-h.x,b=e.clientY-r.top-h.y;if(h.rot){a=h.w-a;b=h.h-b}
-    if(inR(g.t,a,b))return 'text';if(!p.img||!inR(g.im,a,b))return null;if(p.fit!=='full')return 'move';return g.ox>0||g.oy>0?'pan':null};
+    if(inR(g.t,a,b))return 'text';if(!p.img||!inR(g.im,a,b))return null;return p.fit!=='full'?'move':'pan'};
   let tap={n:0,t:0,i:-1},down=null;
   cv.addEventListener('pointerdown',e=>{const h=hit(e);down={x:e.clientX,y:e.clientY};if(!h)return;if(h.i!==Z.cur){Z.cur=h.i;zarm();zsync();zdraw()}const g=zgeo[h.i],p=zpages()[h.i];
-    const k=what(e,h);if(k){zdrag={k,x:e.clientX,y:e.clientY,px:p.px,py:p.py,fx:p.fx,fy:p.fy,ax:g.t?g.t.ax:0,ay:g.t?g.t.ay:0,g,h,p};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')}});
+    const k=what(e,h);if(k){zdrag={k,over:-1,x:e.clientX,y:e.clientY,px:p.px,py:p.py,fx:p.fx,fy:p.fy,ax:g.t?g.t.ax:0,ay:g.t?g.t.ay:0,g,h,p};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')}});
   cv.addEventListener('pointermove',e=>{if(!zdrag){const h=hit(e);cv.classList.toggle('grab',!!(h&&what(e,h)));return}
     let dx=e.clientX-zdrag.x,dy=e.clientY-zdrag.y;const d=zdrag,p=d.p,W=d.h.w,H=d.h.h;if(d.h.rot){dx=-dx;dy=-dy}
+    if(d.k!=='text'){const t=hit(e),o=t&&t.i!==d.h.i?t.i:-1;if(o!==d.over){d.over=o;zq()}if(o>=0){p.px=d.px;p.py=d.py;p.fx=d.fx;p.fy=d.fy;return}}
     if(d.k==='text'){p.tx=cl((d.ax+dx)/W,0,1);p.ty=cl((d.ay+dy)/H,-.05,.98)}
     else if(d.k==='move'){p.fx=cl(d.fx+dx/W,-1,1);p.fy=cl(d.fy+dy/H,-1,1)}
     else{if(d.g.ox>0)p.px=cl(d.px+2*dx/d.g.ox,-1,1);if(d.g.oy>0)p.py=cl(d.py+2*dy/d.g.oy,-1,1)}zchg()});
-  const up=()=>{zdrag=null;cv.classList.remove('drag')};cv.addEventListener('pointercancel',()=>{up();tap.n=0});
-  cv.addEventListener('pointerup',e=>{up();const h=hit(e),now=performance.now(),still=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<10;
+  const up=()=>{const d=zdrag;zdrag=null;cv.classList.remove('drag');if(d&&d.over>=0)zq()};
+  /* a photo let go over the other page moves there; the two pages swap photos */
+  const drop=()=>{const d=zdrag;if(!d||d.k==='text'||d.over<0)return false;const pg=zpages(),a=d.p,b=pg[d.over],keep=['img','zoom','px','py','fx','fy','fit'];
+    a.px=d.px;a.py=d.py;a.fx=d.fx;a.fy=d.fy;const t={};for(const k of keep)t[k]=a[k];for(const k of keep)a[k]=b[k];for(const k of keep)b[k]=t[k];if(!a.img){a.zoom=100;a.px=a.py=a.fx=a.fy=0}
+    Z.cur=d.over;zarm();zsync();zchg();return true};cv.addEventListener('pointercancel',()=>{up();tap.n=0});
+  cv.addEventListener('pointerup',e=>{if(drop()){up();tap.n=0;return}up();const h=hit(e),now=performance.now(),still=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<10;
     if(!h||!still){tap.n=0;return}tap.n=h.i===tap.i&&now-tap.t<500?tap.n+1:1;tap.t=now;tap.i=h.i;
     if(tap.n>=3){tap.n=0;Z.cur=h.i;zsync();zq();$('zfile').click()}});
   zf.addEventListener('dragover',e=>{e.preventDefault();zf.classList.add('over')});
