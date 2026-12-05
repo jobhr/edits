@@ -454,7 +454,7 @@ const zpre=[
 const zdefs=[['size','T','text',2,30,.5,v=>v],['marg','M','margin',0,25,.5,v=>v],['zoom','Z','size',30,300,1,v=>v]];
 const Z={count:'m8',paper:'a4',nums:0,view:'book',cur:0,pre:-1};
 const zblank=()=>{const p={text:'',font:2,size:5,marg:8,pos:'bottom',align:'left',fit:'full',bg:'#fbfbf9',ink:'',zoom:100,px:0,py:0,tx:-1,ty:-1,fx:0,fy:0,img:null};if(Z.pre>=0)Object.assign(p,zpre[Z.pre].base);return p};
-let zcover=zblank(),zback=zblank(),zinner=[],zhits=[],zgeo={},zraf=0,zdrag=null,zArchived=false;
+let zhide=null,zcover=zblank(),zback=zblank(),zinner=[],zhits=[],zgeo={},zraf=0,zdrag=null,zArchived=false;
 const zN=()=>Z.count==='m8'?8:+Z.count;
 const zmini=()=>Z.count==='m8';
 const zpages=()=>{const n=zN()-2;while(zinner.length<n)zinner.push(zblank());return[zcover,...zinner.slice(0,n),zback]};
@@ -470,7 +470,7 @@ function zpage(x,pg,i,X,Y,W,H,fin){
   const fs=pg.size/100*W,lh=fs*1.12;let lines=[];
   if(pg.text.trim()){x.font=zfam(pg.font,fs);lines=zwrap(x,pg.text,W-2*m)}
   const th=lines.length*lh,gap=Math.max(m*.6,W*.03),free=pg.tx>=0;let geo={ox:0,oy:0};
-  if(pg.img){
+  if(pg.img&&!(zhide&&zhide.p===pg&&zhide.k==='img')){
     let bx=X,by=Y,bw=W,bh=H;
     if(pg.fit!=='full'){bx=X+m;by=Y+m;bw=W-2*m;bh=H-2*m;if(th&&!free&&pg.pos!=='middle'){bh-=th+gap;if(pg.pos==='top')by+=th+gap}
       if(bw>2&&bh>2){const im=pg.img,s=Math.min(bw/im.width,bh/im.height)*pg.zoom/100,dw=im.width*s,dh=im.height*s,lx=bx+(bw-dw)/2+pg.fx*W,ly=by+(bh-dh)/2+pg.fy*H;
@@ -480,7 +480,7 @@ function zpage(x,pg,i,X,Y,W,H,fin){
       x.save();x.beginPath();x.rect(bx,by,bw,bh);x.clip();x.imageSmoothingQuality='high';x.drawImage(im,lx,ly,dw,dh);x.restore();
       geo.ox=Math.max(0,ox);geo.oy=Math.max(0,oy);geo.im={x:0,y:0,w:W,h:H}}
   }else if(!fin&&!lines.length){x.fillStyle=dk?'rgba(255,255,255,.4)':'rgba(0,0,0,.3)';x.font=`400 ${Math.max(14,W*.09)}px Rubik, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('+',X+W/2,Y+H/2)}
-  if(lines.length){x.font=zfam(pg.font,fs);x.fillStyle=zinkOf(pg);x.textBaseline='top';const al=pg.align==='centre'?'center':pg.align;x.textAlign=al;
+  if(lines.length&&!(zhide&&zhide.p===pg&&zhide.k==='text')){x.font=zfam(pg.font,fs);x.fillStyle=zinkOf(pg);x.textBaseline='top';const al=pg.align==='centre'?'center':pg.align;x.textAlign=al;
     const ty=free?Y+pg.ty*H:pg.pos==='top'?Y+m:pg.pos==='middle'?Y+(H-th)/2:Y+H-m-th,tx=free?X+pg.tx*W:al==='center'?X+W/2:al==='right'?X+W-m:X+m;
     lines.forEach((l,k)=>x.fillText(l,tx,ty+k*lh+(lh-fs)/2));
     const mw=Math.max(...lines.map(l=>x.measureText(l).width)),lx0=al==='center'?tx-mw/2:al==='right'?tx-mw:tx;geo.t={x:lx0-X-6,y:ty-Y-6,w:mw+12,h:th+12,ax:tx-X,ay:ty-Y}}
@@ -514,7 +514,12 @@ function zdraw(){
     for(const [i,ox] of [[L,0],[R,w]]){if(i<0)continue;zgeo[i]=zpage(x,pg[i],i,ox,0,w,chh,false);zhits.push({i,x:ox,y:0,w,h:chh,rot:0})}
     if(L>=0&&R>=0){const g=x.createLinearGradient(w*.94,0,w*1.06,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.16)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(w*.94,0,w*.12,chh)}
     const h=zhits.find(h=>h.i===Z.cur);if(h){x.fillStyle='#0b0b0b';x.fillRect(h.x+h.w*.3,chh+pad-4,h.w*.4,2)}
-    const o=zdrag&&zdrag.over>=0&&zhits.find(h=>h.i===zdrag.over);if(o){x.save();x.strokeStyle='#0b0b0b';x.lineWidth=2;x.setLineDash([7,5]);x.strokeRect(o.x+4,o.y+4,o.w-8,o.h-8);x.restore()}
+    const o=zdrag&&zdrag.over>=0&&zhits.find(h=>h.i===zdrag.over);if(o){const d=zdrag,p=d.p,tg=pg[o.i];x.save();x.beginPath();x.rect(o.x,o.y,o.w,o.h);x.clip();x.globalAlpha=.85;
+      if(d.k==='text'){const W=o.w,fs=p.size/100*W,lh=fs*1.12,m=p.marg/100*W;x.font=zfam(p.font,fs);x.fillStyle=zinkOf({...p,bg:tg.bg});x.textAlign=p.align==='centre'?'center':p.align;x.textBaseline='top';
+        zwrap(x,p.text,W-2*m).forEach((l,k)=>x.fillText(l,d.cx-d.ga,d.cy-d.gb+k*lh+(lh-fs)/2))}
+      else if(p.fit==='full'){const im=p.img,s=Math.max(o.w/im.width,o.h/im.height)*p.zoom/100,dw=im.width*s,dh=im.height*s,ox=dw-o.w,oy=dh-o.h;x.drawImage(im,o.x-ox/2+(ox>0?d.px*ox/2:0),o.y-oy/2+(oy>0?d.py*oy/2:0),dw,dh)}
+      else x.drawImage(p.img,d.cx-d.ga-d.gw/2,d.cy-d.gb-d.gh/2,d.gw,d.gh);
+      x.globalAlpha=1;x.strokeStyle='#0b0b0b';x.lineWidth=2;x.setLineDash([7,5]);x.strokeRect(o.x+4,o.y+4,o.w-8,o.h-8);x.restore()}
   }else{const S=zsides(),si=Math.max(0,S.findIndex(s=>s.cells.some(c=>c[0]===Z.cur)));zhits=zside(x,S[si],0,0,cw,chh,false,Z.cur);
     if(S.length>1){x.fillStyle='#0b0b0b';x.font='500 12px Rubik, sans-serif';x.textAlign='center';x.textBaseline='bottom';x.fillText('sheet '+(Math.floor(si/2)+1)+' · '+(si%2?'back':'front'),cw/2,chh+pad)}}
 }
@@ -637,18 +642,26 @@ $('zfile').addEventListener('change',e=>{zadd(e.target.files,Z.cur);e.target.val
     if(inR(g.t,a,b))return 'text';if(!p.img||!inR(g.im,a,b))return null;return p.fit!=='full'?'move':'pan'};
   let tap={n:0,t:0,i:-1},down=null;
   cv.addEventListener('pointerdown',e=>{const h=hit(e);down={x:e.clientX,y:e.clientY};if(!h)return;if(h.i!==Z.cur){Z.cur=h.i;zarm();zsync();zdraw()}const g=zgeo[h.i],p=zpages()[h.i];
-    const k=what(e,h);if(k){zdrag={k,over:-1,x:e.clientX,y:e.clientY,px:p.px,py:p.py,fx:p.fx,fy:p.fy,ax:g.t?g.t.ax:0,ay:g.t?g.t.ay:0,g,h,p};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')}});
+    const k=what(e,h);if(k){const r=cv.getBoundingClientRect(),la=e.clientX-r.left-h.x,lb=e.clientY-r.top-h.y,gi=g.im||{x:0,y:0,w:h.w,h:h.h};
+      const gr=k==='text'?{ga:la-g.t.ax,gb:lb-g.t.ay}:{ga:la-(gi.x+gi.w/2),gb:lb-(gi.y+gi.h/2),gw:gi.w,gh:gi.h};
+      zdrag={k,over:-1,tx0:p.tx,ty0:p.ty,...gr,cx:0,cy:0,x:e.clientX,y:e.clientY,px:p.px,py:p.py,fx:p.fx,fy:p.fy,ax:g.t?g.t.ax:0,ay:g.t?g.t.ay:0,g,h,p};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')}});
   cv.addEventListener('pointermove',e=>{if(!zdrag){const h=hit(e);cv.classList.toggle('grab',!!(h&&what(e,h)));return}
     let dx=e.clientX-zdrag.x,dy=e.clientY-zdrag.y;const d=zdrag,p=d.p,W=d.h.w,H=d.h.h;if(d.h.rot){dx=-dx;dy=-dy}
-    if(d.k!=='text'){const t=hit(e),o=t&&t.i!==d.h.i?t.i:-1;if(o!==d.over){d.over=o;zq()}if(o>=0){p.px=d.px;p.py=d.py;p.fx=d.fx;p.fy=d.fy;return}}
+    {const r=cv.getBoundingClientRect(),t=hit(e),o=t&&t.i!==d.h.i?t.i:-1;d.cx=e.clientX-r.left;d.cy=e.clientY-r.top;d.over=o;
+      if(o>=0){p.px=d.px;p.py=d.py;p.fx=d.fx;p.fy=d.fy;p.tx=d.tx0;p.ty=d.ty0;zhide={p,k:d.k==='text'?'text':'img'};zq();return}zhide=null}
     if(d.k==='text'){p.tx=cl((d.ax+dx)/W,0,1);p.ty=cl((d.ay+dy)/H,-.05,.98)}
     else if(d.k==='move'){p.fx=cl(d.fx+dx/W,-1,1);p.fy=cl(d.fy+dy/H,-1,1)}
     else{if(d.g.ox>0)p.px=cl(d.px+2*dx/d.g.ox,-1,1);if(d.g.oy>0)p.py=cl(d.py+2*dy/d.g.oy,-1,1)}zchg()});
-  const up=()=>{const d=zdrag;zdrag=null;cv.classList.remove('drag');if(d&&d.over>=0)zq()};
+  const up=()=>{const d=zdrag;zdrag=null;zhide=null;cv.classList.remove('drag');if(d&&d.over>=0)zq()};
   /* a photo let go over the other page moves there; the two pages swap photos */
-  const drop=()=>{const d=zdrag;if(!d||d.k==='text'||d.over<0)return false;const pg=zpages(),a=d.p,b=pg[d.over],keep=['img','zoom','px','py','fx','fy','fit'];
-    a.px=d.px;a.py=d.py;a.fx=d.fx;a.fy=d.fy;const t={};for(const k of keep)t[k]=a[k];for(const k of keep)a[k]=b[k];for(const k of keep)b[k]=t[k];if(!a.img){a.zoom=100;a.px=a.py=a.fx=a.fy=0}
-    Z.cur=d.over;zarm();zsync();zchg();return true};cv.addEventListener('pointercancel',()=>{up();tap.n=0});
+  /* let go over the facing page: photo or text moves there (the two pages swap) */
+  const swap=(a,b,ks)=>{for(const k of ks){const v=a[k];a[k]=b[k];b[k]=v}};
+  const drop=()=>{const d=zdrag;if(!d||d.over<0)return false;const pg=zpages(),a=d.p,b=pg[d.over],t=zhits.find(h=>h.i===d.over);if(!t)return false;
+    const lx=d.cx-t.x,ly=d.cy-t.y,W=t.w,H=t.h;a.px=d.px;a.py=d.py;a.fx=d.fx;a.fy=d.fy;a.tx=d.tx0;a.ty=d.ty0;zhide=null;
+    if(d.k==='text'){swap(a,b,['text','font','size','ink','align','pos','tx','ty']);b.tx=cl((lx-d.ga)/W,0,1);b.ty=cl((ly-d.gb)/H,-.05,.98);if(!a.text.trim())a.tx=a.ty=-1}
+    else{swap(a,b,['img','zoom','px','py','fx','fy','fit']);if(!a.img){a.zoom=100;a.px=a.py=a.fx=a.fy=0}
+      if(b.fit!=='full'){b.fx=cl((lx-d.ga)/W-.5,-1,1);b.fy=cl((ly-d.gb)/H-.5,-1,1)}}
+    Z.cur=d.over;zarm();zsync();zchg();return true};
   cv.addEventListener('pointerup',e=>{if(drop()){up();tap.n=0;return}up();const h=hit(e),now=performance.now(),still=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<10;
     if(!h||!still){tap.n=0;return}tap.n=h.i===tap.i&&now-tap.t<500?tap.n+1:1;tap.t=now;tap.i=h.i;
     if(tap.n>=3){tap.n=0;Z.cur=h.i;zsync();zq();$('zfile').click()}});
