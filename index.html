@@ -206,9 +206,9 @@ body[data-tool=Z] .wall.zine{opacity:1}
 {
 const $=id=>document.getElementById(id);
 const out=$('out'),octx=out.getContext('2d'),frame=$('frame'),res=$('res'),msg=$('msgB');
-const P={size:18,len:5,detail:60,dir:45,simp:15,sat:115,gap:8,relief:50,gloss:30,res:1600,seed:7,edge:1};
+const P={size:18,len:5,detail:60,dir:45,simp:15,sat:115,gap:8,relief:50,gloss:30,res:1600,seed:7,edge:1,frame:1.75};
 const presets=[{size:18,len:5,detail:60,dir:45,simp:15,sat:115,gap:8,relief:50,gloss:30},{size:30,len:4,detail:35,dir:30,simp:45,sat:120,gap:12,relief:75,gloss:40},{size:10,len:5,detail:75,dir:35,simp:15,sat:110,gap:4,relief:45,gloss:25},{size:18,len:7,detail:50,dir:20,simp:25,sat:105,gap:2,relief:25,gloss:15}];
-const defs=[['size','B','brush',5,50,1,v=>v],['len','L','length',1.5,10,.1,v=>v.toFixed(1)],['detail','D','detail',0,100,1,v=>v],['sat','V','colour',60,160,1,v=>v],['relief','R','relief',0,100,1,v=>v]];
+const defs=[['size','B','brush',5,50,1,v=>v],['len','L','length',1.5,10,.1,v=>v.toFixed(1)],['detail','D','detail',0,100,1,v=>v],['sat','V','colour',60,160,1,v=>v],['relief','R','relief',0,100,1,v=>v],['frame','F','frame',0,8,.25,v=>v]];
 const shadeOnly=new Set(['relief','gloss']);
 let src=null,st=null,job=0,timer=0,lastURL=null,lastFin=null,srcName='sample',archived=false,dl=null;
 const slHTML=(D,pre)=>D.map(([k,l,w,a,b,s])=>`<div class="sl"><label for="${pre}${k}">${w}</label><input type="range" id="${pre}${k}" min="${a}" max="${b}" step="${s}" aria-label="${w}"><output id="${pre}o_${k}"></output></div>`).join('');
@@ -265,7 +265,7 @@ function edgeColour(img){const n=64,c=document.createElement('canvas');c.width=n
 function setSource(img){
   const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height;
   const c=document.createElement('canvas'),x=c.getContext('2d');x.imageSmoothingQuality='high';
-  if(P.edge){const L=P.res,m=Math.round(L*.035),k=(L-2*m)/Math.max(W0,H0),dw=Math.round(W0*k),dh=Math.round(H0*k);
+  if(P.edge){const L=P.res,m=Math.round(L*P.frame/100),k=(L-2*m)/Math.max(W0,H0),dw=Math.round(W0*k),dh=Math.round(H0*k);
     c.width=dw+2*m;c.height=dh+2*m;x.fillStyle=edgeColour(img);x.fillRect(0,0,c.width,c.height);x.drawImage(img,m,m,dw,dh)}
   else{const sc=Math.min(1,P.res/Math.max(W0,H0)),W=Math.max(1,Math.round(W0*sc)),H=Math.max(1,Math.round(H0*sc));c.width=W;c.height=H;x.drawImage(img,0,0,W,H)}
   c._img=img;src=c;
@@ -747,7 +747,7 @@ else Promise.all([claude.use('db').catch(()=>null),claude.use('assets').catch(()
 });
 
 /* ---------- brush events ---------- */
-function schedule(k){clearTimeout(timer);if(shadeOnly.has(k)){timer=setTimeout(restyle,30);return}timer=setTimeout(()=>{if(k==='res')setSource(src._img);paint()},350)}
+function schedule(k){clearTimeout(timer);if(shadeOnly.has(k)){timer=setTimeout(restyle,30);return}timer=setTimeout(()=>{if(k==='res'||k==='frame')setSource(src._img);paint()},350)}
 for(const [k,,,,,,f] of defs){$('s_'+k).addEventListener('input',e=>{uMark('B');P[k]=+e.target.value;$('s_o_'+k).textContent=f(P[k]);for(const b of document.querySelectorAll('#presets .L'))b.setAttribute('aria-pressed','false');schedule(k)})}
 $('presets').addEventListener('click',e=>{const b=e.target.closest('.L');if(!b)return;uMark('B');Object.assign(P,presets[+b.dataset.p]);syncUI();for(const t of document.querySelectorAll('#presets .L'))t.setAttribute('aria-pressed',String(t===b));clearTimeout(timer);paint()});
 $('reso').addEventListener('change',e=>{uMark('B');P.res=+e.target.value;schedule('res')});
