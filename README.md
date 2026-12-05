@@ -11,7 +11,7 @@ The archive is kept in your browser (IndexedDB). It stays on the device and brow
 
 ## Put it online with GitHub Pages
 
-1. Create a new repository and upload all files in this folder (`index.html`, `bg.jpg`, `pink.jpg`, `zine.jpg`, `sample.jpg`, `.nojekyll`).
+1. Create a new repository and upload all files in this folder (`index.html`, `bg.jpg`, `pink.jpg`, `zine.jpg`, `sample.jpg`, `brush.jpg`, `chop.jpg`, `.nojekyll`).
 2. Go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
 3. After a minute the site is live at `https://<your-name>.github.io/<repo>/`.
 

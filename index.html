@@ -725,7 +725,7 @@ function openItem(i){
 }
 function setTool(t){tool=t;const c=t==='C';document.body.dataset.tool=t;$('toolB').hidden=t!=='B';$('toolC').hidden=!c;$('toolZ').hidden=t!=='Z';$('toolA').hidden=t!=='A';
   for(const [k,id] of [['B','tabB'],['C','tabC'],['Z','tabZ'],['A','tabA']])$(id).setAttribute('aria-pressed',String(k===t));
-  if(c&&!cimgs.length){cimgs=[toCanvas(src._img)];chop()}if(t==='Z')zShow()}
+  if(c&&!cFin){if(!cimgs.length)cimgs=[toCanvas(chopS.naturalWidth?chopS:src._img)];chop()}if(t==='Z')zShow()}
 $('tabB').addEventListener('click',()=>{setTool('B');history.replaceState(null,'','#brush')});
 $('tabC').addEventListener('click',()=>{setTool('C');history.replaceState(null,'','#chop')});
 $('tabZ').addEventListener('click',()=>{setTool('Z');history.replaceState(null,'','#zine')});
@@ -773,9 +773,12 @@ $('save').addEventListener('click',()=>saveBlob(window.__blob,'brush.png',msg));
 $('csave').addEventListener('click',()=>saveBlob(window.__cblob,'chop.png',$('msgC')));
 window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 
-src=demo();src._img=src;setSource(src);paint();
+src=demo();src._img=src;setSource(src);
 uInit('B',()=>({P:{...P},img:src._img,name:srcName}),s=>{Object.assign(P,s.P);srcName=s.name;syncUI();for(const t of document.querySelectorAll('#presets .L'))t.setAttribute('aria-pressed','false');clearTimeout(timer);setSource(s.img);paint()});
 uInit('C',()=>({C:{...C},im:cimgs.slice(),name:cname}),s=>{Object.assign(C,s.C);if(s.im.length){cimgs=s.im.slice();cname=s.name}for(const t of document.querySelectorAll('#cpresets .L'))t.setAttribute('aria-pressed','false');csync();chop()});
+/* sample photos */
+{const im=new Image();im.onload=()=>{if(srcName==='sample'){setSource(im);paint();if(UN.B)UN.B.base=UN.B.snap()}};im.onerror=()=>paint();im.src='brush.jpg'}
+const chopS=new Image();chopS.onload=()=>{if(cname==='sample'){cimgs=[toCanvas(chopS)];if(document.body.dataset.tool==='C')chop()}};chopS.src='chop.jpg';
 if(fromHash()!=='B')setTool(fromHash());
 }
 </script>
